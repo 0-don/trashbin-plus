@@ -147,6 +147,7 @@ pnpm-lock.yaml
 yarn.lock
 bun.lock*
 trashbin.json
+trashbin-backups
 .venv
 # ai
 ai/data

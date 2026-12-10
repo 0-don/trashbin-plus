@@ -29,8 +29,43 @@ const commands: Record<string, () => unknown> = {
   },
 };
 
+type TrashData = { songs: Record<string, boolean>; artists: Record<string, boolean> };
+
+// the same {songs, artists} shape that Copy and Export in settings produce
+const asUriMap = (value: unknown, prefix: string): Record<string, boolean> => {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(
+    Object.keys(value)
+      .filter((uri) => uri.startsWith(prefix))
+      .map((uri) => [uri, true]),
+  );
+};
+
 export const remoteApi = {
   commands,
+  exportData: (): TrashData => useTrashbinStore.getState().exportData(),
+  importData: async (
+    data: unknown,
+    options: { merge?: boolean } = {},
+  ): Promise<{ songs: number; artists: number }> => {
+    const input = data && typeof data === "object" ? data : {};
+    const incoming = {
+      songs: asUriMap("songs" in input ? input.songs : undefined, "spotify:track:"),
+      artists: asUriMap("artists" in input ? input.artists : undefined, "spotify:artist:"),
+    };
+    const current = useTrashbinStore.getState().exportData();
+    const next = options.merge
+      ? {
+          songs: { ...current.songs, ...incoming.songs },
+          artists: { ...current.artists, ...incoming.artists },
+        }
+      : incoming;
+    await useTrashbinStore.getState().importTrashData(next.songs, next.artists);
+    return {
+      songs: Object.keys(next.songs).length,
+      artists: Object.keys(next.artists).length,
+    };
+  },
   run: (name: string) => {
     const command = commands[name];
     if (!command) {
