@@ -66,6 +66,15 @@ Then run [`scripts/trashbin.sh`](scripts/trashbin.sh) (Linux, macOS, needs `bash
 
 `-e '<javascript>'` runs any JavaScript inside Spotify instead. Without arguments the scripts run `trash-song`, so they can be pasted as is into a hotkey tool such as [Clippy](https://github.com/0-don/clippy) commands (interpreter `bash` or `powershell`); change the default in the script for another action.
 
+### Export, import and daily sync
+
+The same connection exposes the trash lists, in the `{"songs": {...}, "artists": {...}}` shape that Copy and Export in the settings use:
+
+- `scripts/trashbin.sh -e 'trashbinPlus.exportData()'` prints them.
+- `trashbinPlus.importData(data)` replaces them, `trashbinPlus.importData(data, { merge: true })` adds to them.
+
+[`scripts/trashbin-sync.ts`](scripts/trashbin-sync.ts) (`bun scripts/trashbin-sync.ts [file] [--force]`) keeps Spotify and a JSON file (default `trashbin.json` in the repo) in step. The side with more songs and artists overwrites the other, and the losing side is saved to `trashbin-backups/` first (the newest 14 are kept). It syncs at most once every 20 hours unless `--force` is given, so it can run from an hourly timer and catches Spotify whenever it is open.
+
 ## Screenshots
 
 ![Main interface](assets/preview.png)
